@@ -1,0 +1,40 @@
+= AsciidoctorJ: ERB templates fail with JRuby 10.1.2.0 and later
+
+AsciidoctorJ cannot convert a document with an ERB template (`templateDirs`) when the JRuby version is 10.1.2.0 or later.
+
+== How to reproduce
+
+Requirements: Java 21 or later, and Maven.
+
+ mvn clean test
+
+The test fails with this error:
+
+----
+org.jruby.exceptions.FrozenError: (FrozenError) can't modify frozen String: "#coding:UTF-8\n_erbout = +''; ...
+----
+
+To use a different JRuby version, set `jruby.version`. This test passes:
+
+ mvn clean test -Djruby.version=10.1.1.0
+
+== Results
+
+Results with AsciidoctorJ 3.1.0 and Java 21:
+
+|===
+|JRuby |ERB gem in JRuby |Result
+
+|10.0.8.1 |4.0.4.1 |Pass
+|10.1.0.0 |6.0.1 |Pass
+|10.1.1.0 |6.0.1.1 |Pass
+|10.1.2.0 |6.0.7 |*Fail*
+|10.1.3.0 |6.0.7 |*Fail*
+|10.1.3.1 |6.0.7 |*Fail*
+|===
+
+== Cause
+
+* `ERB#initialize` in ERB 6.0.7 freezes the generated source code (`@src.freeze`).
+* AsciidoctorJ 3.1.0 includes the gem tilt 2.0.11.
+The method `Tilt::Template#binary` calls `force_encoding` on that string, which fails because the string is frozen.
